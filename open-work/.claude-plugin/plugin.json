@@ -1,0 +1,38 @@
+{
+  "name": "open-work",
+  "version": "0.1.0",
+  "description": "A pane of every Claude Code session and worktree: who works, who asks you, what is left uncommitted or unmerged, plus a factory board of your backlog",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "remoteHost": {
+      "type": "string",
+      "title": "Other machine",
+      "description": "user@host (or a name from ~/.ssh/config) whose Claude Code sessions the pane shows beside this machine's, by a switch. Empty: none.",
+      "default": ""
+    },
+    "remoteName": {
+      "type": "string",
+      "title": "Its name on the switch",
+      "description": "Empty: the host's name.",
+      "default": ""
+    },
+    "remoteKey": {
+      "type": "string",
+      "title": "SSH key for it",
+      "description": "Path of the key, ~ allowed. Empty: what ssh picks.",
+      "default": ""
+    },
+    "remoteSudo": {
+      "type": "boolean",
+      "title": "Its sessions run as root",
+      "description": "Reads them with sudo -n; needs sudo without a password for that user.",
+      "default": false
+    }
+  },
+  "author": {
+    "name": "akundigraber",
+    "url": "https://github.com/akundigraber"
+  },
+  "repository": "https://github.com/akundigraber/claude-code-mods",
+  "license": "MIT"
+}

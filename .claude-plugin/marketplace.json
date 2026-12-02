@@ -1,0 +1,22 @@
+{
+  "name": "claude-code-mods",
+  "owner": {
+    "name": "akundigraber",
+    "url": "https://github.com/akundigraber"
+  },
+  "metadata": {
+    "description": "Panes for Claude Code when you run many sessions at once"
+  },
+  "plugins": [
+    {
+      "name": "open-work",
+      "source": "./open-work",
+      "description": "A pane of every Claude Code session and worktree: who works, who asks you, what is left uncommitted or unmerged, plus a factory board of your backlog"
+    },
+    {
+      "name": "ssh-tunnel",
+      "source": "./ssh-tunnel",
+      "description": "A pane for an SSH tunnel to a folder on a server: start, stop, and open its HTML files in your browser"
+    }
+  ]
+}

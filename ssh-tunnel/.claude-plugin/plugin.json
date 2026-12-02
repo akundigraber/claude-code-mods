@@ -1,0 +1,44 @@
+{
+  "name": "ssh-tunnel",
+  "version": "0.1.0",
+  "description": "A pane for an SSH tunnel to a folder on a server: start, stop, and open its HTML files in your browser",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "host": {
+      "type": "string",
+      "title": "Server",
+      "description": "user@host, or a name from ~/.ssh/config.",
+      "default": ""
+    },
+    "key": {
+      "type": "string",
+      "title": "SSH key",
+      "description": "Path of the key, ~ allowed. Empty: what ssh picks.",
+      "default": ""
+    },
+    "port": {
+      "type": "number",
+      "title": "Port",
+      "description": "Served on the server's 127.0.0.1 and here on localhost.",
+      "default": 8765
+    },
+    "folder": {
+      "type": "string",
+      "title": "Folder on the server",
+      "description": "Relative to the home folder there, or absolute.",
+      "default": "previews"
+    },
+    "sudo": {
+      "type": "boolean",
+      "title": "Serve as root",
+      "description": "For a folder only root may read; needs sudo without a password.",
+      "default": false
+    }
+  },
+  "author": {
+    "name": "akundigraber",
+    "url": "https://github.com/akundigraber"
+  },
+  "repository": "https://github.com/akundigraber/claude-code-mods",
+  "license": "MIT"
+}
