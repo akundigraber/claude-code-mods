@@ -43,6 +43,8 @@ test('a beat reads a session again only when its transcript changed, and asks ps
     return ran('', 1)
   })
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const reads = () => calls.filter(c => /^(tail|head|sh -c tail|sqlite3|id) /.test(c))
 
@@ -60,4 +62,31 @@ test('a beat reads a session again only when its transcript changed, and asks ps
   await clock.advance(10_000)
   await new Promise<void>(done => setTimeout(done, 200))
   expect(reads()).toEqual(['tail -c 60000 /home/.claude/projects/-r/s-self.jsonl'])
+})
+
+// 4.12.: installed for every session, the pane opened and checked in each of them. Now only where someone asks for it.
+test('a session that never asks for the pane opens nothing, starts no process and sets no clock', { timeoutMs: 10_000 }, async ($, on) => {
+  const clock = mock.clock(on, { now: Date.now() })
+  const did: string[] = []
+  on('command.register', () => ({ value: { command: 'open-work' } }))
+  on('ui.open', () => (did.push('ui.open'), { value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.log', () => ({ value: undefined }))
+  on('session.cwd', () => ({ value: '/r' }))
+  on('session.id', () => ({ value: 's-self' }))
+  on('env.get', () => ({ value: '/home' }))
+  on('fs.list', () => (did.push('fs.list'), { value: [] }))
+  on('process.run', (_, e) => (did.push(e.argv.join(' ')), ran('', 1)))
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  await new Promise<void>(done => setTimeout(done, 300))
+  await clock.advance(300_000)
+  await new Promise<void>(done => setTimeout(done, 200))
+  expect(did).toEqual([])
+
+  // Asked for, it opens and the checks begin.
+  await $.command.run({ command: 'open-work', args: '' } as never)
+  await new Promise<void>(done => setTimeout(done, 300))
+  expect(did).toContain('ui.open')
+  expect(did.filter(c => c !== 'ui.open').length).toBeGreaterThan(0)
 })

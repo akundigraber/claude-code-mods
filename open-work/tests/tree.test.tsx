@@ -71,6 +71,8 @@ test('a worktree with two sessions shows them as a tree: working, asking, forked
   })
 
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   const has = async (words: RegExp) => (await ui.find({ type: 'Text', text: words }))?.text ?? `missing ${words}`

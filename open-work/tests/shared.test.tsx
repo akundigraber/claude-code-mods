@@ -94,6 +94,8 @@ test(`a worktree two sessions share stands once in full; this session says so${r
   })
 
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   // On both sessions' rows, the second dim; no pointer to the other row (a pointer read as a riddle).

@@ -39,6 +39,7 @@ const ran = (stdout: string, exitCode = 0) => ({
 test('the board lays the deck, the worktrees, the pull requests and merged branches into lanes', { timeoutMs: 10_000 }, async ($, on) => {
   on('command.register', () => ({ value: { command: 'x' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
   on('ui.log', () => ({ value: undefined }))
   const clock = mock.clock(on)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -106,6 +107,8 @@ test('the board lays the deck, the worktrees, the pull requests and merged branc
   })
 
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
 
   const ui = await $.ui.mount({ ...FACTORY, surface: 'terminal' })

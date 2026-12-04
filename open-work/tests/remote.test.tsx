@@ -105,6 +105,8 @@ const texts = async (ui: { findAll: (q: { type: 'Text' }) => Promise<{ text: str
 test('a switch shows this machine or another one: its sessions by status, their cpu, a press copies how to resume', { timeoutMs: 10_000, options: FAR }, async ($, on) => {
   setup(on, 'always')
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   // Read as root over the kept connection, with a password nobody can type here refused at once.
   const ssh = calls.find(c => c.startsWith('ssh ')) ?? 'no ssh'
@@ -149,6 +151,8 @@ test('a switch shows this machine or another one: its sessions by status, their 
 test('another machine that does not answer says so on the switch and when switched to', { timeoutMs: 10_000, options: FAR }, async ($, on) => {
   setup(on, 'never')
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await texts(ui)).toContain(' 0 sessions, no answer   ')
@@ -161,6 +165,8 @@ test('a later silence keeps the last rows of the other machine with their time a
   const clock = mock.clock(on, { now: Date.now() })
   setup(on, 'once', false)
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   // While the pane shows this machine, the other machine is asked every thirty seconds; then it does not answer.
   await clock.advance(30_000)

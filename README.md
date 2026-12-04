@@ -6,7 +6,7 @@ what is left behind in which worktree.
 ## open-work
 
 `/open-work` opens a pane beside the chat with every Claude Code session on this machine and the git worktrees they
-work in.
+work in. Nothing runs until you type it: a session that never asks for the pane checks nothing in the background.
 
 - **Grouped by status:** *Asks you* (a question or a plan waits for your answer), *Working*, *Idle*, *Closed*, and
   worktrees with *No session*. A bar at the top counts them.

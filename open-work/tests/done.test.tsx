@@ -70,6 +70,8 @@ const setup = (on: (event: any, hook: (...args: any[]) => unknown) => void, quie
 test('a session silent for days on work that is in main reads done; a lone worktree with only leftovers can go with them', { timeoutMs: 10_000 }, async ($, on) => {
   const { calls, toasts } = setup(on, 10 * DAYS)
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   const has = async (words: RegExp) => (await ui.find({ type: 'Text', text: words }))?.text ?? `missing ${words}`
@@ -98,6 +100,8 @@ test('a session silent for days on work that is in main reads done; a lone workt
 test('a session that wrote today is idle, not done', { timeoutMs: 10_000 }, async ($, on) => {
   setup(on, 3600 * 1000)
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(groupOf((await ui.findAll({ type: 'Text' })).map(t => t.text), /^Invoice reminders/)).toBe('Idle')

@@ -1,6 +1,6 @@
 {
   "name": "open-work",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A pane of every Claude Code session and worktree: who works, who asks you, what is left uncommitted or unmerged, plus a factory board of your backlog",
   "types": "./types/index.d.ts",
   "userConfig": {

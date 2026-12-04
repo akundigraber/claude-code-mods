@@ -15,6 +15,7 @@ for (const [lags, expected] of [
   test(`worktrees are measured against ${expected} when the local main ${lags ? 'only lags' : 'has its own commits'}`, { timeoutMs: 10_000 }, async ($, on) => {
     on('command.register', () => ({ value: { command: 'x' } }))
     on('ui.open', () => ({ value: { isPlaced: true } }))
+    on('ui.panes', () => ({ value: [] }))
     on('clock.every', () => ({ value: undefined }))
     on('session.start', (_, e) => ({ cwd: e.cwd }))
     on('ui.log', () => ({ value: undefined }))
@@ -37,6 +38,8 @@ for (const [lags, expected] of [
       return ran('', 1)
     })
     await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+    // Nothing runs before the person asks for the pane.
+    await $.command.run({ command: 'open-work', args: '' } as never)
     await new Promise<void>(done => setTimeout(done, 300))
     expect(bases.length).toBeGreaterThan(0)
     expect([...new Set(bases)]).toEqual([expected])

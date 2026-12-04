@@ -559,25 +559,32 @@ function barCells(counts: number[], width: number) {
 
 const statusOf = (s: Seat) => (s.closed !== undefined ? 3 : s.asks ? 0 : s.busy ? 1 : 2)
 
+// The passes and beats run only in a session that asked for a pane: with many sessions open, each one would check every ten seconds otherwise.
+let begun = false
+function begin($: EngineInterface) {
+  if (begun) return
+  begun = true
+  $.clock.every(300_000, () => scan($))
+  $.clock.every(10_000, () => pulse($).catch(err => $.ui.log(`${String(err)}`)))
+  if (far) {
+    void lookRemote($)
+    $.clock.every(10_000, () => beatRemote($).catch(err => $.ui.log(`${String(err)}`)))
+  }
+}
+
 export const register: Register = (on, options) => {
   far = farOf(options)
+  begun = false
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'open-work', description: 'Show worktrees with uncommitted or unmerged work' })
     await $.command.register({ name: 'factory', description: 'Show the factory board: ideas, plans, build, review, waiting for you, done' })
-    void $.ui.open({ id: PANE, title: 'Open work' })
-    void scan($)
-    $.clock.every(300_000, () => scan($))
-    $.clock.every(10_000, () => pulse($).catch(err => $.ui.log(`${String(err)}`)))
-    if (far) {
-      void lookRemote($)
-      $.clock.every(10_000, () => beatRemote($).catch(err => $.ui.log(`${String(err)}`)))
-    }
 
     return next(e)
   })
 
   on('command.run', { command: 'factory' }, async $ => {
     await $.ui.open({ id: FACTORY, title: 'Factory', focus: true })
+    begin($)
     void scan($)
     const all = await read($, boards)
 
@@ -586,6 +593,7 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'open-work' }, async $ => {
     await $.ui.open({ id: PANE, title: 'Open work', focus: true })
+    begin($)
     // A command has ten seconds to answer, a pass takes minutes: start one and say where things stand.
     void scan($)
     const { rows, note, error, checkedAt, progress } = await read($, work)

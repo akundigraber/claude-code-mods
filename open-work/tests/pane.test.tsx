@@ -83,6 +83,7 @@ test('the pane lists a worktree with open work and its session', { timeoutMs: 10
 test('a branch whose work a newer branch holds says so in the pane', { timeoutMs: 10_000 }, async ($, on) => {
   on('command.register', () => ({ value: { command: 'open-work' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [] }))
   on('clock.every', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('ui.log', () => ({ value: undefined }))
@@ -112,6 +113,8 @@ test('a branch whose work a newer branch holds says so in the pane', { timeoutMs
   })
 
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  // Nothing runs before the person asks for the pane.
+  await $.command.run({ command: 'open-work', args: '' } as never)
   await new Promise<void>(done => setTimeout(done, 300))
   const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, bodyColumns: 100 }, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /s4\/new, can go/ }))?.text ?? 'missing').toContain('in s4/new, can go')
