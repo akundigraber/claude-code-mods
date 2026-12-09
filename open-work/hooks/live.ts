@@ -164,8 +164,12 @@ async function tabNamesNow($: EngineInterface, home: string): Promise<Map<string
   return names
 }
 
+// A folder as Claude Code names it under ~/.claude/projects and /tmp/claude-<uid>: every character but a letter or a
+// digit a „-“ (9.12.: only „/“ and „.“ were, so a folder with a space, „Application Support“, was looked for in vain).
+export const folderName = (path: string) => path.replace(/[^a-zA-Z0-9]/g, '-')
+
 export const transcriptOf = (home: string, d: SessionFile) =>
-  `${home}/.claude/projects/${d.cwd.replace(/[/.]/g, '-')}/${d.sessionId}.jsonl`
+  `${home}/.claude/projects/${folderName(d.cwd)}/${d.sessionId}.jsonl`
 
 // What a transcript gave when last read, by its file. A session that wrote nothing since costs no process on the beat
 // (2.12.: the pane started 40 to 60 processes every ten seconds, and Defender looked at each).
@@ -250,13 +254,37 @@ function lastSaid(tail: string): number | undefined {
 // stands in its transcript. One run in the background here writes it to the session's task file.
 const PERCENT = /\[\s*(\d{1,3})%\]/g
 const RESULT = /((?:\d+ (?:failed|passed|errors?|skipped|deselected|xfailed|xpassed|warnings?)(?:, )?)+) in [\d.]+s/g
+// node --test closes with its counts, one a line: „ℹ pass 4065“, „ℹ fail 55“ (spec), „# pass 4065“ (tap). It prints
+// no share while it runs, so a run of node shows once it is over (9.12.: a suite of 4125 read as nothing).
+const NODE = /[ℹ#] (pass|fail|cancelled|skipped|todo) (\d+)/g
 
 type Tests = NonNullable<Seat['tests']>
 
+// The counts of node's last closing lines, said the way pytest says them; undefined without a „pass“ and a „fail“.
+function nodeResult(text: string): { said: string; failed: boolean; index: number } | undefined {
+  const counts = new Map<string, number>()
+  let index = -1
+  for (const m of text.matchAll(NODE)) {
+    // a second run in the same text starts its counts again
+    if (m[1] === 'pass') counts.clear()
+    counts.set(m[1] ?? '', Number(m[2]))
+    index = m.index ?? 0
+  }
+  const pass = counts.get('pass')
+  const fail = counts.get('fail')
+  if (pass === undefined || fail === undefined) return undefined
+  const cancelled = counts.get('cancelled') ?? 0
+  const skipped = counts.get('skipped') ?? 0
+  const said = [`${pass} passed`, fail ? `${fail} failed` : '', cancelled ? `${cancelled} cancelled` : '', skipped ? `${skipped} skipped` : '']
+  return { said: said.filter(Boolean).join(', '), failed: fail > 0 || cancelled > 0, index }
+}
+
 // The last progress or result in a text, the result winning when it comes after the last progress.
-function testsOfText(text: string, at: number): Tests | undefined {
+export function testsOfText(text: string, at: number): Tests | undefined {
   const percent = [...text.matchAll(PERCENT)].at(-1)
   const result = [...text.matchAll(RESULT)].at(-1)
+  const node = nodeResult(text)
+  if (node && node.index > (percent?.index ?? -1) && node.index > (result?.index ?? -1)) return { result: node.said, failed: node.failed, at }
   if (result && (!percent || (result.index ?? 0) > (percent.index ?? 0))) {
     const said = (result[1] ?? '').replace(/, $/, '')
     return { result: said, failed: /\b\d+ (failed|errors?)\b/.test(said), at }
@@ -267,7 +295,7 @@ function testsOfText(text: string, at: number): Tests | undefined {
 // From the transcript: the newest tool result that carries a progress or result line.
 function testsIn(tail: string): Tests | undefined {
   for (const raw of tail.split('\n').reverse()) {
-    if (!raw.includes('%]') && !raw.includes(' passed') && !raw.includes(' failed')) continue
+    if (!raw.includes('%]') && !raw.includes(' passed') && !raw.includes(' failed') && !raw.includes(' pass ')) continue
     try {
       const line = JSON.parse(raw) as Line & { toolUseResult?: unknown }
       if (line.type !== 'user') continue
@@ -292,7 +320,7 @@ async function testsInTasks($: EngineInterface, d: SessionFile): Promise<Tests |
   if (!d.sessionId) return undefined
   uid ??= (await $.process.run(['id', '-u']).catch(() => undefined))?.stdout.trim()
   if (!uid) return undefined
-  const dir = `/tmp/claude-${uid}/${d.cwd.replace(/[/.]/g, '-')}/${d.sessionId}/tasks`
+  const dir = `/tmp/claude-${uid}/${folderName(d.cwd)}/${d.sessionId}/tasks`
   const files = await $.fs.list(dir).catch(() => [])
   const fresh = files.filter(f => f.name.endsWith('.output') && Date.now() - f.mtimeMs < 600_000).sort((a, b) => b.mtimeMs - a.mtimeMs)
   for (const f of fresh.slice(0, 3)) {

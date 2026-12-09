@@ -46,7 +46,7 @@ export type Seat = {
   // Where the one conversation is open when it is open more than once: „app + terminal“.
   twice?: string
   agents: { type: string; what: string }[]
-  // The test run it watches: pytest's last „[ 97%]“, or its closing line („9120 passed, 2 failed“), and when it said so.
+  // The test run it watches: pytest's last „[ 97%]“, or its closing line („9120 passed, 2 failed“; node's „ℹ pass“ and „ℹ fail“ said so too), and when it said so.
   tests?: { percent?: number; result?: string; failed?: boolean; at: number }
   // The longest-running command of its Bash tool now: what it is (the call's own description where the transcript
   // still holds it) and since how many seconds.

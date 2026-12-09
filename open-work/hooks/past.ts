@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Transcript } from '../types'
+import { folderName } from './live'
 
 // For worktrees no open session is on: the closed session that worked there, found by the transcripts of the
 // repository's sessions that name the worktree's folder, so the person knows which one to resume (a session that
@@ -44,7 +45,7 @@ type Listed = { file: string; at: number }
 const idOf = (file: string) => file.split('/').pop()?.replace(/\.jsonl$/, '') ?? ''
 
 async function listed($: EngineInterface, home: string, repo: string): Promise<Listed[]> {
-  const out = await $.process.run(['sh', '-c', LIST, 'list', home, repo.replace(/[/.]/g, '-')], { timeoutMs: 120_000 })
+  const out = await $.process.run(['sh', '-c', LIST, 'list', home, folderName(repo)], { timeoutMs: 120_000 })
   return out.stdout
     .split('\n')
     .map(line => line.split('\t'))

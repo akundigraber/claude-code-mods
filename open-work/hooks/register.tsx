@@ -7,7 +7,7 @@ import { checkTypes, question } from './check'
 import { baseOf } from './base'
 import { insideOf, leftovers, SLOW, STAT } from './git'
 import { removeWorktree } from './remove'
-import { machineNow, seatOf, tabNames } from './live'
+import { folderName, machineNow, seatOf, tabNames } from './live'
 import { pastSessions, searchTranscripts } from './past'
 import { type Far, farOf, readRemote, resumeCommand } from './remote'
 
@@ -212,7 +212,7 @@ const age = (seconds: number) => {
 // A session starts in one folder and often moves into a worktree later; every line of its transcript names the
 // folder it ran in, so the last one is where it works now. The transcript lies under the start folder's name.
 async function workingIn($: EngineInterface, home: string, start: string, id: string) {
-  const file = `${home}/.claude/projects/${start.replace(/[/.]/g, '-')}/${id}.jsonl`
+  const file = `${home}/.claude/projects/${folderName(start)}/${id}.jsonl`
   // 2 MB: a long turn about something else (a pasted message, another branch) must not push the worktree out of view.
   const tail = await $.process.run(['tail', '-c', '2000000', file]).catch(() => undefined)
   const text = tail?.exitCode === 0 ? tail.stdout : ''
