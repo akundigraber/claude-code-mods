@@ -56,9 +56,11 @@ const setup = async (on: (event: any, hook: (...args: any[]) => unknown) => void
     // s4/done twice; this one is open (the pane itself) and is shown as a session already, never as the closed one.
     if (e.argv[0] === 'sh' && e.argv[3] === 'list') {
       const at = written
-      return ran(['s-old', 's-new', 's-x', 's-self'].map(id => `${at + (id === 's-new' ? 3600 : 0)}\t/home/.claude/projects/-r/${id}.jsonl`).join('\n'))
+      return ran(['s-old', 's-new', 's-x', 's-self'].map(id => `${at + (id === 's-new' ? 3600 : 0)}\t1000\t/home/.claude/projects/-r/${id}.jsonl`).join('\n'))
     }
-    if (e.argv[0] === 'sh' && e.argv[3] === 'count') {
+    // When the worktrees were made: unknown here, so every transcript is read for them.
+    if (e.argv[0] === 'sh' && e.argv[3] === 'made') return ran('')
+    if (e.argv[0] === 'bash' && e.argv[3] === 'count') {
       counted.push(e.argv.filter((a: string) => a.endsWith('.jsonl')).length)
       return ran(
         '=\t/home/.claude/projects/-r/s-old.jsonl\tMeeting transcript review\n 237\t/r/.claude/worktrees/queued\n' +

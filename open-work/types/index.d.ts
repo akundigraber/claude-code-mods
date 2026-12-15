@@ -1,6 +1,7 @@
-// What one session's transcript says, kept between passes: when it was written, the worktree folders it was searched
-// for (one per line), its title, and how often it names each.
-export type Transcript = { at: number; folders: string; title: string; hits: Record<string, number> }
+// What one session's transcript says, kept between passes: when it was written, how long it was then (the next
+// search reads on from there), the worktree folders it was searched for (one per line), its title, and how often it
+// names each.
+export type Transcript = { at: number; size?: number; folders: string; title: string; hits: Record<string, number> }
 
 export type Worktree = {
   repo: string
