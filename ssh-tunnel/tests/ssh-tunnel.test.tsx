@@ -100,3 +100,16 @@ test('while nothing answers on the port, a look starts no process', { timeoutMs:
   expect(calls).toEqual([])
   await ui.unmount()
 })
+
+// As open-work: a session that never opens the pane looks at nothing, on no clock (18.12.2026).
+test('a session without the pane starts no clock and asks nothing', { timeoutMs: 10_000, options: OPTIONS }, async ($, on) => {
+  const asked: string[] = []
+  on('command.register', () => ({ value: { command: 'ssh-tunnel' } }))
+  on('clock.every', () => (asked.push('clock'), { value: undefined }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.log', () => ({ value: undefined }))
+  on('http.fetch', () => (asked.push('fetch'), { value: { status: 0, ok: false, headers: {}, text: '' } }) as never)
+  on('process.run', (_, e) => (asked.push(e.argv.join(' ')), ran('', 1)))
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  expect(asked).toEqual([])
+})

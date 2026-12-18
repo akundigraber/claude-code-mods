@@ -95,19 +95,27 @@ async function stop($: EngineInterface) {
 
 const fail = ($: EngineInterface) => (err: unknown) => $.ui.log(String(err))
 
+// The looks run only in a session that asked for the pane, as open-work's do: with many sessions open, each one
+// looked on its own clock otherwise, all day (18.12.2026). Once a minute from then on: whether the tunnel still stands,
+// and what the server lists. The pane's ↻ and /ssh-tunnel look at once.
+let begun = false
+function begin($: EngineInterface) {
+  if (begun) return
+  begun = true
+  void check($).catch(fail($))
+  $.clock.every(60_000, () => check($).catch(fail($)))
+}
+
 export const register: Register = (on, options) => {
   configure(options)
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     await $.command.register({ name: 'ssh-tunnel', description: 'The SSH tunnel to a folder of HTML files on a server: status, start, stop, open' })
-    await check($).catch(fail($))
-    // Once a minute while the session runs: whether the tunnel still stands, and what the server lists. The pane's
-    // ↻ and /ssh-tunnel look at once.
-    $.clock.every(60_000, () => check($).catch(fail($)))
     return r
   })
 
   on('command.run', { command: 'ssh-tunnel' }, async $ => {
+    begin($)
     await $.ui.open({ id: PANE, title: 'SSH tunnel', focus: true })
     await check($)
     const t = await read($, tunnel)
@@ -115,6 +123,8 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    // a pane kept from before a restart is open without the command
+    begin($)
     const { Box, Text, Button } = $.ui.resolve(e)
     const t = await read($, tunnel)
     const open = (url: string) => () => void $.process.run(['open', url]).catch(fail($))

@@ -1,6 +1,6 @@
 {
   "name": "ssh-tunnel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A pane for an SSH tunnel to a folder on a server: start, stop, and open its HTML files in your browser",
   "types": "./types/index.d.ts",
   "userConfig": {
