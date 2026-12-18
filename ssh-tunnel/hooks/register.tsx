@@ -48,16 +48,20 @@ async function holder($: EngineInterface): Promise<{ pid?: number; ours: boolean
   return { pid, ours: cmd.stdout.includes('ssh') && cmd.stdout.includes(FORWARD), name: /^c(.+)$/m.exec(ls.stdout)?.[1] }
 }
 
-// The mocks the server lists on its page: the links of Python's directory listing.
-async function listed($: EngineInterface): Promise<string[]> {
+// The mocks the server lists on its page: the links of Python's directory listing; null when nothing answers.
+async function listed($: EngineInterface): Promise<string[] | null> {
   const page = await $.http.fetch(URL).catch(() => undefined)
-  if (!page?.ok) return []
+  if (!page?.ok) return null
   return [...page.text.matchAll(/href="([^"?#]+)"/g)].map(m => decodeURIComponent(m[1] ?? '')).filter(f => f && !f.startsWith('/') && !f.startsWith('..'))
 }
 
+// The port is asked first: where nothing answers there is no tunnel, and no lsof is started. lsof reads every process's
+// open files, and each session of this mod ran it every ten seconds: with some thirty sessions open it was two or three
+// runs a second all day, each also checked by the Mac's virus scanner (18.12.2026, a load of 15–25 with nothing else).
 async function check($: EngineInterface, note?: string) {
-  const h = await holder($)
-  const files = h.ours ? await listed($) : []
+  const page = await listed($)
+  const h: Awaited<ReturnType<typeof holder>> = page ? await holder($) : { ours: false }
+  const files = h.ours ? (page ?? []) : []
   await update($, tunnel, t => ({
     up: h.ours,
     pid: h.ours ? h.pid : undefined,
@@ -97,8 +101,9 @@ export const register: Register = (on, options) => {
     const r = await next(e)
     await $.command.register({ name: 'ssh-tunnel', description: 'The SSH tunnel to a folder of HTML files on a server: status, start, stop, open' })
     await check($).catch(fail($))
-    // Every ten seconds while the session runs: whether the tunnel still stands, and what the server lists.
-    $.clock.every(10_000, () => check($).catch(fail($)))
+    // Once a minute while the session runs: whether the tunnel still stands, and what the server lists. The pane's
+    // ↻ and /ssh-tunnel look at once.
+    $.clock.every(60_000, () => check($).catch(fail($)))
     return r
   })
 

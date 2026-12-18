@@ -82,3 +82,21 @@ test('without a server set, the pane says where to set it and starts nothing', {
   expect(calls.filter(c => c.includes('ssh'))).toEqual([])
   await ui.unmount()
 })
+
+// Every session of this mod looks on its clock; with thirty open, an lsof on each look kept the Mac busy (18.12.2026).
+test('while nothing answers on the port, a look starts no process', { timeoutMs: 10_000, options: OPTIONS }, async ($, on) => {
+  const calls: string[] = []
+  on('command.register', () => ({ value: { command: 'ssh-tunnel' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.log', () => ({ value: undefined }))
+  on('http.fetch', () => ({ value: { status: 0, ok: false, headers: {}, text: '' } }) as never)
+  on('process.run', (_, e) => (calls.push(e.argv.join(' ')), ran('', 1)))
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'check' })
+  expect((await ui.find({ type: 'Text', text: /^Tunnel (up|down)$/ }))?.text).toBe('Tunnel down')
+  expect(calls).toEqual([])
+  await ui.unmount()
+})
